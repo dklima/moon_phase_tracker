@@ -17,7 +17,7 @@ Whether you're building a werewolf scheduling app, a vampire calendar, or just w
 - 🌕 **Emoji Magic** - Visual moon phases that spark joy in your terminal
 - 🌖 **Mathematical Lunar Poetry** - Interpolated intermediate phases for when precision meets artistry
 - 🌗 **Truth in Advertising** - Clear indicators showing official vs calculated phases (no moon phase imposters here!)
-- 🌘 **Memory Like an Elephant** - Automatic caching because nobody likes waiting for the moon
+- 🌘 **Instant Offline Answers** - LunarCalculator gives you today's phase with pure math, no network call
 - ⚡ **Bulletproof & Graceful** - Error handling that fails as elegantly as moonbeams
 - 🚦 **API Etiquette** - Respectful rate limiting because even the Navy deserves a break
 
@@ -81,13 +81,13 @@ all_phases.each do |phase|
   puts "#{indicator}#{phase}"
 end
 # =>   🌑 New Moon - 2025-08-04 at 11:13
-# => ~ 🌒 Waxing Crescent - 2025-08-08 at 03:16
+# => ~ 🌒 Waxing Crescent - 2025-08-08 at 13:16
 # =>   🌓 First Quarter - 2025-08-12 at 15:19
-# => ~ 🌔 Waxing Gibbous - 2025-08-15 at 16:53
+# => ~ 🌔 Waxing Gibbous - 2025-08-16 at 04:52
 # =>   🌕 Full Moon - 2025-08-19 at 18:26
-# => ~ 🌖 Waning Gibbous - 2025-08-22 at 13:56 
+# => ~ 🌖 Waning Gibbous - 2025-08-23 at 01:56
 # =>   🌗 Last Quarter - 2025-08-26 at 09:26
-# => ~ 🌘 Waning Crescent - 2025-08-29 at 02:56
+# => ~ 🌘 Waning Crescent - 2025-08-29 at 21:26
 
 # All 8 phases for entire year - your cosmic annual planner
 all_year_phases = MoonPhaseTracker.all_phases_for_year(2025)
@@ -113,18 +113,19 @@ end
 interpolated = all_phases.select(&:interpolated)
 
 interpolated.each do |phase|
-  puts "#{phase.symbol} #{phase.name} — #{phase.formatted_date} (source: #{phase.source})"
+  puts "#{phase.symbol} #{phase.name} - #{phase.formatted_date} (source: #{phase.source})"
 end
-# => 🌒 Waxing Crescent — 2025-08-08 (source: interpolated)
-# => 🌔 Waxing Gibbous — 2025-08-15 (source: interpolated)
-# => 🌖 Waning Gibbous — 2025-08-22 (source: interpolated)
-# => 🌘 Waning Crescent — 2025-08-29 (source: interpolated)
+# => 🌒 Waxing Crescent - 2025-08-08 (source: interpolated)
+# => 🌔 Waxing Gibbous - 2025-08-16 (source: interpolated)
+# => 🌖 Waning Gibbous - 2025-08-23 (source: interpolated)
+# => 🌘 Waning Crescent - 2025-08-29 (source: interpolated)
 ```
 
 **Edge cases to handle:**
 - A month at the boundary of the USNO data range may return fewer than 4 major phases, which means fewer interpolated phases (or none)
+- `all_phases_for_month` reads one year of data, so a major phase pair split by January 1 has no first half and January can return a single phase
 - `all_phases_for_month` can return between 4 and 8 phases depending on how many intermediate phases fall within the calendar month
-- The `interpolated` attribute is always `false` for API phases and `true` for calculated intermediates — there's no ambiguous state
+- The `interpolated` attribute is always `false` for API phases and `true` for calculated intermediates. There is no ambiguous state
 
 **Dependencies:** The gem requires Ruby >= 4.0. Install via `gem install moon_phase_tracker` or add `gem 'moon_phase_tracker'` to your Gemfile. No external services needed for `LunarCalculator` methods; only the `phases_for_*` and `all_phases_for_*` methods require network access to the USNO API.
 
@@ -132,7 +133,7 @@ end
 
 *What phase is the moon right now? How bright is it? Pure math, instant answer.*
 
-These methods use a synodic month calculation — no API calls, no network, no rate limits. Perfect for display UIs and real-time widgets.
+These methods use a synodic month calculation: no API calls, no network, no rate limits. Perfect for display UIs and real-time widgets.
 
 ```ruby
 require 'moon_phase_tracker'
@@ -220,7 +221,6 @@ details = phase.to_h
 #   date: "2025-08-04",
 #   time: "11:13",
 #   symbol: "🌑",
-#   iso_date: "2025-08-04",
 #   utc_time: "2025-08-04T11:13:00Z",
 #   interpolated: false,
 #   source: :api,           # :api, :interpolated, or :calculated
@@ -263,7 +263,7 @@ Since `LunarCalculator` is pure math (no network), it makes a natural fallback w
 def moon_phases_for(year, month)
   MoonPhaseTracker.all_phases_for_month(year, month)
 rescue MoonPhaseTracker::NetworkError, MoonPhaseTracker::APIError
-  # API down — generate approximate phases from the calculator
+  # API down: generate approximate phases from the calculator
   first_day = Date.new(year, month, 1)
   last_day = first_day.next_month - 1
   calculator = MoonPhaseTracker::LunarCalculator.new
@@ -284,7 +284,7 @@ The fallback returns one Phase per named transition in the month. The `source` f
 
 #### Hybrid Architecture: USNO for Scheduling, Calculator for Display
 
-The API gives you exact dates. The calculator gives you instant answers. Use both — a background job populates a `lunar_phases` table with USNO data, and `LunarCalculator` handles the real-time display layer.
+The API gives you exact dates. The calculator gives you instant answers. Use both. A background job populates a `lunar_phases` table with USNO data, and `LunarCalculator` handles the real-time display layer.
 
 ```ruby
 # app/jobs/sync_lunar_phases_job.rb
@@ -349,7 +349,7 @@ See the `examples/usage_example.rb` and `examples/eight_phases_example.rb` files
 - `MoonPhaseTracker.illumination(date)` - Illumination percentage (returns `Float` 0..100)
 - `MoonPhaseTracker.current_phase` - Phase right now (shortcut for `phase_at(Time.now.utc)`)
 
-No API calls — pure math under the hood.
+No API calls. Pure math under the hood.
 
 ### 🌈 The Full Spectrum - 8-Phase Methods for Lunar Completionists
 
@@ -357,7 +357,7 @@ No API calls — pure math under the hood.
 
 - `MoonPhaseTracker.all_phases_for_month(year, month)` - All 8 phases for a specific month
 - `MoonPhaseTracker.all_phases_for_year(year)` - All 8 phases for a year
-- `MoonPhaseTracker.all_phases_from_date(date, num_cycles)` - All 8 phases from a specific date
+- `MoonPhaseTracker.all_phases_from_date(date, num_cycles)` - All 8 phases from a specific date. `num_cycles` runs from 1 to 24, default 3
 
 ### 🎨 Meet the Lunar Cast - All 8 Phase Personalities
 
@@ -394,11 +394,11 @@ phase.lunar_age     # => 10.2 (days since last new moon)
 
 ### 🔬 Accuracy & Validation
 
-#### Interpolated Phases — Known Limitations
+#### Interpolated Phases: Known Limitations
 
 The 4 intermediate phases (Waxing Crescent, Waxing Gibbous, Waning Gibbous, Waning Crescent) are **not** from the USNO API. They're calculated by splitting the time interval between two consecutive major phases in half.
 
-This approach assumes **uniform phase spacing** within each quarter of the lunar cycle. In reality, the Moon's orbit is elliptical — it moves faster at perigee and slower at apogee. The practical consequences:
+This approach assumes **uniform phase spacing** within each quarter of the lunar cycle. In reality, the Moon's orbit is elliptical. It moves faster at perigee and slower at apogee. The practical consequences:
 
 | Limitation | Impact | Magnitude |
 |------------|--------|-----------|
@@ -407,15 +407,15 @@ This approach assumes **uniform phase spacing** within each quarter of the lunar
 | Boundary misclassification | Near phase transitions, the named phase may differ from USNO | Within ~6 hours of boundaries |
 | No libration modeling | The synodic model ignores lunar libration and perturbations | Negligible for phase naming |
 
-**For precision-critical applications** (astronomical scheduling, scientific observations, tidal calculations), always use the `:api` source phases. The interpolated and calculated paths are designed for **display and UX** — calendars, widgets, badges, content scheduling.
+**For precision-critical applications** (astronomical scheduling, scientific observations, tidal calculations), always use the `:api` source phases. The interpolated and calculated paths are designed for **display and UX**: calendars, widgets, badges, content scheduling.
 
-#### Calculator (Synodic Model) — What It Can and Can't Do
+#### Calculator (Synodic Model): What It Can and Can't Do
 
 The `LunarCalculator` uses a fixed synodic month of 29.530588853 days anchored to a known New Moon epoch (January 6, 2000, 18:14 UTC). It gives you:
 
-- **Correct named phase ~99% of the time** — the 8 phase boundaries divide the cycle into equal 1/8th arcs
-- **Illumination via cosine curve** — `(1 - cos(2π × fraction)) / 2` approximates the visual illumination percentage
-- **Instant results for any date from 1800 to 2100** — no network, no rate limits
+- **Correct named phase ~99% of the time**: the 8 phase boundaries divide the cycle into equal 1/8th arcs
+- **Illumination via cosine curve**: `(1 - cos(2π × fraction)) / 2` approximates the visual illumination percentage
+- **Instant results for any date from 1800 to 2100**: no network, no rate limits
 
 What it doesn't model: orbital eccentricity, solar perturbations, atmospheric refraction, or the equation of time. These factors accumulate over centuries, so dates far from the epoch will drift more.
 
@@ -463,9 +463,9 @@ puts "#{accuracy}% phase name accuracy (#{mismatches}/#{api_phases.size} mismatc
 
 #### What the Gem Caches (and What It Doesn't)
 
-The `Client` has one internal cache: `@uri_cache`, keyed by endpoint + params. It caches **parsed URI objects**, not API responses. Calling `phases_for_year(2025)` twice on the same `Tracker` instance reuses the parsed URI but makes two network requests.
+The gem has **no built-in cache**. Every USNO-backed call makes a network request, even twice in a row on the same `Tracker` instance. `LunarCalculator` methods touch no network, so there is nothing to cache there.
 
-The gem has **no built-in response cache**. This is intentional — caching strategy depends on your application (Redis, Memcached, database, in-memory), so it belongs in your layer.
+That is on purpose. Building a request URI costs about 9 microseconds against a request that takes about 100 milliseconds, so a URI cache bought nothing. Response caching depends on your application, so put it in your layer with Redis, Memcached, a database, or an in-memory store, and set the expiry you want.
 
 #### Avoiding Redundant API Calls for the Same Month
 
@@ -492,7 +492,7 @@ feb = all_2025.select { |p| p.in_month?(2025, 2) }
 mar = all_2025.select { |p| p.in_month?(2025, 3) }
 ```
 
-The same applies to `all_phases_for_month` — use `all_phases_for_year` once and filter.
+The same applies to `all_phases_for_month`. Use `all_phases_for_year` once and filter.
 
 #### Rate Limiter Scope
 
@@ -558,7 +558,7 @@ For applications that span multiple years, the recommended architecture:
 | Real-time display | `LunarCalculator` | No network, no cache, instant |
 | Far future (> 10 years out) | `LunarCalculator` | USNO API range is limited |
 
-The database-backed approach from the [Hybrid Architecture](#hybrid-architecture-usno-for-scheduling-calculator-for-display) example works across years — run the sync job once per year for each new year, and the `lunar_phases` table grows by ~100 rows annually.
+The database-backed approach from the [Hybrid Architecture](#hybrid-architecture-usno-for-scheduling-calculator-for-display) example works across years. Run the sync job once per year for each new year, and the `lunar_phases` table grows by ~100 rows annually.
 
 ## ⚓ Our Trusted Cosmic Oracle
 

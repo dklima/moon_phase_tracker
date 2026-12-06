@@ -5,6 +5,82 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-06
+
+### Breaking
+
+- **Five unused public methods removed**
+  - `Tracker#current_year_phases`
+  - `Phase::Mapper.available_phase_names`
+  - `Phase::Mapper.available_phase_types`
+  - `Phase::Mapper.valid_phase_name?`
+  - `Phase::Mapper.valid_phase_type?`
+- **`Phase#to_h` no longer returns `iso_date`**
+  - It held the same value as `date`, so callers reading one key saw no change
+- **`Tracker.month_name` returns `nil` outside 1..12**
+  - It used to wrap around, so `month_name(0)` returned `"December"`
+- **`Tracker#all_phases_from_date` validates `num_cycles`**
+  - Accepted range is 1 to 24, because 25 cycles would pass the API's 99-phase cap
+
+### Fixed
+
+- **Interpolated phases landed near the next major phase**
+  - `PhaseInterpolator` added the whole-day span and the full clock span together,
+    then halved the sum, so the result sat almost a full interval past the first
+    major phase instead of at its midpoint
+  - Example: `all_phases_for_month(2025, 8)` returned Waxing Crescent on
+    2025-08-12 13:16, it now returns 2025-08-08 13:16. Anything that stored these
+    timestamps sees different values
+  - `offset_ratio` was 0.5 in every entry and never varied, so it is gone from
+    `INTERMEDIATE_PHASES`
+- **`LunarCalculator` rewrote the `Time` its caller passed in**
+  - `Time#utc` rewrites its receiver in place, so `phase_at(t)` left `t` in UTC
+  - It now converts a copy, and the redundant `Time#utc` calls are gone
+- **`all_phases_for_month` interpolated on a partial month**
+  - It filtered the API response to one month before interpolating, so a major
+    phase falling just outside the month was missing and the phases around it had
+    no pair to interpolate against
+  - It now interpolates the full year and filters the result
+- **`RateLimiter` gave opposite answers when rate limiting was off**
+  - `MOON_PHASE_RATE_LIMIT=0` stops the bucket refilling, so `throttle` computed
+    an infinite wait and `sleep` raised `RangeError: Inf out of Time range`
+  - `can_proceed?` read the empty bucket and stayed `false` forever, so an app
+    that gates on it blocked on a limiter configured as disabled
+  - Both entry points now check the rate before touching the bucket
+- **`Tracker#phase_at` dropped the clock time from a `Time`**
+  - `DateParser` converted `Time` to `Date`, so `phase_at(Time)` and
+    `MoonPhaseTracker.phase_at(Time)` disagreed on the minute
+- **`CycleEstimator` always labelled the estimate "New Moon"**
+  - The name was hardcoded, so the estimate after a New Moon also read "New Moon"
+  - It now maps each major phase to the phase that follows it, and skips estimation
+    for a phase type outside that map
+- **`Client` accepted a response that was not a JSON object**
+  - An array, number or `null` body reached `data["error"]` and raised
+    `TypeError` or `NoMethodError` instead of `APIError`. A bare string body
+    passed the check and returned an empty phase list
+- **`Client` validators were duplicates of `Validators`**
+  - `Client` now includes `Validators`, and `validate_date_format!` moved in with
+    the other four, so one module holds every range and format rule
+  - `all_phases_from_date` multiplies by `PHASES_PER_CYCLE` instead of a literal 4,
+    so the request size and the cycle cap derive from the same number
+
+### Removed
+
+- **`Client#@uri_cache`**
+  - Building a request URI costs about 9 microseconds, against a request that
+    takes about 100 milliseconds, so the cache never paid for its memory
+
+### Changed
+
+- **`release.yml` reuses `main.yml`**
+  - The release workflow called Brakeman, RuboCop and RSpec inline with its own
+    copies of each step. It now runs `main.yml` as a reusable workflow and
+    publishes only after that passes
+  - `rubygems/configure-rubygems-credentials` is pinned to a commit SHA instead
+    of a moving branch
+- **Gem no longer packages `sig/` and `context7.json`**
+- **CI no longer uploads the Brakeman JSON report**
+
 ## [2.0.0] - 2026-12-05
 
 ### Breaking
