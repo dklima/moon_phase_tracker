@@ -8,6 +8,12 @@ module MoonPhaseTracker
       LUNAR_CYCLE_DAYS = 29.530588853
       PHASE_INTERVAL_DAYS = LUNAR_CYCLE_DAYS / 4.0
       DEFAULT_TIME = "12:00"
+      NEXT_PHASE_AFTER = {
+        new_moon: "First Quarter",
+        first_quarter: "Full Moon",
+        full_moon: "Last Quarter",
+        last_quarter: "New Moon"
+      }.freeze
 
       def estimate_next_cycle_phase(last_phase)
         return nil unless valid_phase_for_estimation?(last_phase)
@@ -24,7 +30,7 @@ module MoonPhaseTracker
       private
 
       def valid_phase_for_estimation?(phase)
-        phase && phase.date
+        phase&.date && NEXT_PHASE_AFTER.key?(phase.phase_type)
       end
 
       def calculate_estimated_date(last_phase)
@@ -33,7 +39,7 @@ module MoonPhaseTracker
 
       def build_estimated_phase_data(estimated_date, reference_phase)
         {
-          "phase" => "New Moon",
+          "phase" => NEXT_PHASE_AFTER.fetch(reference_phase.phase_type),
           "year" => estimated_date.year,
           "month" => estimated_date.month,
           "day" => estimated_date.day,

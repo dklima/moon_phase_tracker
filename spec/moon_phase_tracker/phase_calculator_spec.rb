@@ -36,6 +36,12 @@ RSpec.describe MoonPhaseTracker::PhaseCalculator do
 
   let(:calculator) { described_class.new(sample_major_phases) }
 
+  def build_major_phase(name, day, time)
+    MoonPhaseTracker::Phase.new(
+      { 'phase' => name, 'year' => 2025, 'month' => 8, 'day' => day, 'time' => time }
+    )
+  end
+
   describe '#calculate_all_phases' do
     it 'returns all 8 phases including interpolated ones', :aggregate_failures do
       all_phases = calculator.calculate_all_phases
@@ -103,6 +109,58 @@ RSpec.describe MoonPhaseTracker::PhaseCalculator do
         expect(%i[waxing_crescent waxing_gibbous waning_gibbous waning_crescent]).to include(phase.phase_type)
       end
     end
+  end
+
+  describe MoonPhaseTracker::PhaseCalculator::PhaseInterpolator do
+    let(:new_moon) { build_major_phase('New Moon', 4, '11:13') }
+    let(:first_quarter) { build_major_phase('First Quarter', 12, '15:19') }
+    let(:midpoint) { new_moon.time + (first_quarter.time - new_moon.time) / 2 }
+
+    # Phase carries API minute precision, so the midpoint can land up to 59 seconds off
+    MINUTE_TOLERANCE = 60
+
+    it 'places the intermediate phase at the midpoint between two major phases', :aggregate_failures do
+      result = described_class.new.calculate_between(new_moon, first_quarter)
+
+      expect(result.name).to eq('Waxing Crescent')
+      expect(result.time).to be_within(MINUTE_TOLERANCE).of(midpoint)
+    end
+
+    it 'splits every major phase pair at its own midpoint', :aggregate_failures do
+      sample_major_phases.each_cons(2) do |phase1, phase2|
+        expected = phase1.time + (phase2.time - phase1.time) / 2
+        result = described_class.new.calculate_between(phase1, phase2)
+
+        expect(result).not_to be_nil, "no phase interpolated between #{phase1.name} and #{phase2.name}"
+        expect(result.time).to be_within(MINUTE_TOLERANCE).of(expected),
+                                 "#{result.name} landed at #{result.time}, expected #{expected}"
+      end
+    end
+  end
+
+  describe MoonPhaseTracker::PhaseCalculator::CycleEstimator do
+    it 'names the estimated phase as the one following the last major phase', :aggregate_failures do
+      { 'New Moon' => 'First Quarter', 'First Quarter' => 'Full Moon',
+        'Full Moon' => 'Last Quarter', 'Last Quarter' => 'New Moon' }.each do |last_name, next_name|
+        result = described_class.new.estimate_next_cycle_phase(build_major_phase(last_name, 4, '11:13'))
+
+        expect(result&.name).to eq(next_name), "after #{last_name} expected #{next_name}"
+      end
+    end
+
+    it 'skips estimation for a phase type it cannot map' do
+      unknown = MoonPhaseTracker::Phase.new({ 'phase' => 'Eclipse', 'year' => 2025, 'month' => 8,
+                                              'day' => 4, 'time' => '11:13' })
+
+      expect(described_class.new.estimate_next_cycle_phase(unknown)).to be_nil
+    end
+  end
+
+  it 'interpolates the phase that follows the last major phase in the data' do
+    majors = [ build_major_phase('New Moon', 4, '11:13'), build_major_phase('First Quarter', 12, '15:19') ]
+    names = MoonPhaseTracker::PhaseCalculator.new(majors).calculate_all_phases.map(&:name)
+
+    expect(names).to contain_exactly('New Moon', 'First Quarter', 'Waxing Crescent', 'Waxing Gibbous')
   end
 
   describe 'phase symbols' do

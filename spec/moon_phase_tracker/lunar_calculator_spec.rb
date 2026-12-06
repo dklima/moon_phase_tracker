@@ -40,6 +40,17 @@ RSpec.describe MoonPhaseTracker::LunarCalculator do
       expect(phase).to be_a(MoonPhaseTracker::Phase)
     end
 
+    it "leaves the caller's Time in its own zone", :aggregate_failures do
+      moment = Time.new(2025, 6, 11, 7, 44, 0, "-03:00")
+
+      calculator.phase_at(moment)
+      calculator.illumination(moment)
+      calculator.lunar_age(moment)
+
+      expect(moment.utc_offset).to eq(-10_800)
+      expect(moment.hour).to eq(7)
+    end
+
     it "accepts String input" do
       phase = calculator.phase_at("2025-01-15")
 

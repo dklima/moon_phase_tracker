@@ -16,6 +16,8 @@ module MoonPhaseTracker
     end
 
     def throttle
+      return if @requests_per_second <= 0
+
       @mutex.synchronize do
         refill_tokens
 
@@ -33,6 +35,8 @@ module MoonPhaseTracker
     end
 
     def can_proceed?
+      return true if @requests_per_second <= 0
+
       @mutex.synchronize do
         refill_tokens
         @tokens >= 1.0

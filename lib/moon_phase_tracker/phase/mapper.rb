@@ -35,22 +35,6 @@ module MoonPhaseTracker
       def self.get_phase_symbol(phase_type)
         PHASE_SYMBOLS[phase_type] || DEFAULT_SYMBOL
       end
-
-      def self.available_phase_names
-        PHASE_NAMES.keys
-      end
-
-      def self.available_phase_types
-        PHASE_NAMES.values
-      end
-
-      def self.valid_phase_name?(phase_name)
-        PHASE_NAMES.key?(phase_name)
-      end
-
-      def self.valid_phase_type?(phase_type)
-        PHASE_SYMBOLS.key?(phase_type)
-      end
     end
   end
 end

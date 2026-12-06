@@ -44,6 +44,25 @@ RSpec.describe MoonPhaseTracker::Client do
       expect(error.cause).to be_nil
     end
 
+    it "maps a null JSON body to APIError", :aggregate_failures do
+      stub_api(body: "null")
+
+      error = api_error
+
+      expect(error.message).to eq("Malformed response from API")
+      expect(error.cause).to be_nil
+    end
+
+    it "maps an array JSON body to APIError without leaking the body", :aggregate_failures do
+      stub_api(body: %( ["#{secret}"] ))
+
+      error = api_error
+
+      expect(error.message).to eq("Malformed response from API")
+      expect(error.message).not_to include(secret)
+      expect(error.cause).to be_nil
+    end
+
     it "keeps the HTTP reason phrase out of APIError" do
       stub_api(status: 503, reason: "upstream #{secret}", body: "")
 
@@ -74,6 +93,14 @@ RSpec.describe MoonPhaseTracker::Client do
         expect(error.message).not_to include(secret)
         expect(error.cause).to be_nil
       }
+    end
+  end
+
+  describe "input validation" do
+    # Validation runs before the request, so a regression reaches the network instead
+    it "rejects a date that is not in YYYY-MM-DD format" do
+      expect { client.phases_from_date("08-04-2025") }
+        .to raise_error(MoonPhaseTracker::InvalidDateError, "Date must be in YYYY-MM-DD format")
     end
   end
 end

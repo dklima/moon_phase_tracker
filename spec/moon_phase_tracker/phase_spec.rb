@@ -60,7 +60,7 @@ RSpec.describe MoonPhaseTracker::Phase do
       expect(hash[:date]).to eq('2025-08-19')
       expect(hash[:time]).to eq('18:26')
       expect(hash[:symbol]).to eq('🌕')
-      expect(hash[:iso_date]).to eq('2025-08-19')
+      expect(hash).not_to have_key(:iso_date)
       expect(hash[:interpolated]).to be false
     end
   end

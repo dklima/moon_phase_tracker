@@ -62,10 +62,6 @@ module MoonPhaseTracker
       phases_for_month(today.year, today.month)
     end
 
-    def current_year_phases
-      phases_for_year(Date.today.year)
-    end
-
     def all_phases_for_month(year, month)
       validate_month!(year, month)
       @query_service.all_phases_for_month(year, month)
@@ -78,6 +74,7 @@ module MoonPhaseTracker
 
     def all_phases_from_date(date, num_cycles = 3)
       parsed_date = @date_parser.parse(date)
+      validate_num_cycles!(num_cycles)
       @query_service.all_phases_from_date(parsed_date, num_cycles)
     end
 
@@ -86,7 +83,7 @@ module MoonPhaseTracker
     end
 
     def self.month_name(month)
-      MONTH_NAMES[month - 1]
+      MONTH_NAMES[month - 1] if month.between?(1, MONTH_NAMES.size)
     end
 
     private

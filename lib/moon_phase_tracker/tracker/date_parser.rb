@@ -26,7 +26,7 @@ module MoonPhaseTracker
       when Date
         date
       when Time
-        date.to_date
+        date
       end
     end
   end

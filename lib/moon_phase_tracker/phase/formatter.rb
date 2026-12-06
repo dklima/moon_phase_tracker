@@ -34,7 +34,6 @@ module MoonPhaseTracker
           date: format_date(phase_attributes[:date]),
           time: format_time(phase_attributes[:time]),
           symbol: phase_attributes[:symbol],
-          iso_date: phase_attributes[:date]&.iso8601,
           utc_time: phase_attributes[:time]&.utc&.iso8601,
           interpolated: phase_attributes[:interpolated],
           source: phase_attributes[:source],

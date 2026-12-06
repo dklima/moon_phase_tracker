@@ -2,6 +2,9 @@
 
 module MoonPhaseTracker
   module Validators
+    MAX_PHASES_PER_REQUEST = 99
+    PHASES_PER_CYCLE = 4
+
     private
 
     def validate_year!(year)
@@ -22,11 +25,25 @@ module MoonPhaseTracker
     end
 
     def validate_num_phases!(num_phases)
-      valid_range = (1..99)
+      valid_range = (1..MAX_PHASES_PER_REQUEST)
 
       return if num_phases.is_a?(Integer) && valid_range.cover?(num_phases)
 
       raise InvalidDateError, "Number of phases must be between #{valid_range.min} and #{valid_range.max}"
+    end
+
+    def validate_num_cycles!(num_cycles)
+      valid_range = (1..MAX_PHASES_PER_REQUEST / PHASES_PER_CYCLE)
+
+      return if num_cycles.is_a?(Integer) && valid_range.cover?(num_cycles)
+
+      raise InvalidDateError, "Number of cycles must be between #{valid_range.min} and #{valid_range.max}"
+    end
+
+    def validate_date_format!(date)
+      return if date.match?(/^\d{4}-\d{1,2}-\d{1,2}$/)
+
+      raise InvalidDateError, "Date must be in YYYY-MM-DD format"
     end
   end
 end

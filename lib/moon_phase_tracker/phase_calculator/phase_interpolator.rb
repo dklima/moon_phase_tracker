@@ -6,14 +6,13 @@ module MoonPhaseTracker
   class PhaseCalculator
     class PhaseInterpolator
       MAX_INTERPOLATION_INTERVAL = 11.07
-      HOURS_PER_DAY = 24
-      SECONDS_PER_HOUR = 3600
+      SECONDS_PER_DAY = 86_400
       DEFAULT_HOUR = 12
       INTERMEDIATE_PHASES = [
-        { name: "Waxing Crescent", offset_ratio: 0.5, between: %i[new_moon first_quarter] },
-        { name: "Waxing Gibbous", offset_ratio: 0.5, between: %i[first_quarter full_moon] },
-        { name: "Waning Gibbous", offset_ratio: 0.5, between: %i[full_moon last_quarter] },
-        { name: "Waning Crescent", offset_ratio: 0.5, between: %i[last_quarter new_moon] }
+        { name: "Waxing Crescent", between: %i[new_moon first_quarter] },
+        { name: "Waxing Gibbous", between: %i[first_quarter full_moon] },
+        { name: "Waning Gibbous", between: %i[full_moon last_quarter] },
+        { name: "Waning Crescent", between: %i[last_quarter new_moon] }
       ].freeze
 
       def calculate_between(phase1, phase2)
@@ -56,7 +55,7 @@ module MoonPhaseTracker
       end
 
       def create_intermediate_phase(phase1, phase2, config)
-        intermediate_datetime = calculate_intermediate_datetime(phase1, phase2, config)
+        intermediate_datetime = calculate_intermediate_datetime(phase1, phase2)
         return nil unless intermediate_datetime
 
         phase_data = build_phase_data(intermediate_datetime, config[:name])
@@ -66,30 +65,19 @@ module MoonPhaseTracker
         nil
       end
 
-      def calculate_intermediate_datetime(phase1, phase2, config)
-        total_hours = calculate_total_hours_between(phase1, phase2)
-        intermediate_hours = total_hours * config[:offset_ratio]
-
+      def calculate_intermediate_datetime(phase1, phase2)
         base_time = determine_base_time(phase1)
-        base_time + (intermediate_hours * SECONDS_PER_HOUR)
+        base_time + (elapsed_seconds(phase1, phase2) / 2.0)
       end
 
-      def calculate_total_hours_between(phase1, phase2)
-        days_between = calculate_days_between(phase1.date, phase2.date)
-        hours_from_days = days_between * HOURS_PER_DAY
+      def elapsed_seconds(phase1, phase2)
+        return phase2.time - phase1.time if both_phases_have_time?(phase1, phase2)
 
-        return hours_from_days unless both_phases_have_time?(phase1, phase2)
-
-        time_difference_hours = calculate_time_difference_hours(phase1.time, phase2.time)
-        hours_from_days + time_difference_hours
+        calculate_days_between(phase1.date, phase2.date) * SECONDS_PER_DAY
       end
 
       def both_phases_have_time?(phase1, phase2)
         phase1.time && phase2.time
-      end
-
-      def calculate_time_difference_hours(time1, time2)
-        (time2 - time1) / SECONDS_PER_HOUR.to_f
       end
 
       def determine_base_time(phase)

@@ -18,44 +18,36 @@ module MoonPhaseTracker
 
     def phase_at(date)
       time = coerce_to_time(date)
-      fraction = cycle_position(time)
-      age = lunar_age(time)
-      illum = illumination_from_fraction(fraction)
-      name = classify_phase(fraction)
+      age = age_days(to_julian_date(time))
+      fraction = age / SYNODIC_MONTH
 
       Phase.from_calculation(
-        name: name,
-        date: time.utc.to_date,
-        time: time.utc.strftime("%H:%M"),
-        illumination: illum,
+        name: classify_phase(fraction),
+        date: time.to_date,
+        time: time.strftime("%H:%M"),
+        illumination: illumination_from_fraction(fraction),
         lunar_age: age
       )
     end
 
     def illumination(date)
-      fraction = cycle_position(coerce_to_time(date))
-      illumination_from_fraction(fraction)
+      illumination_from_fraction(cycle_position(date))
     end
 
     def lunar_age(date)
-      time = coerce_to_time(date)
-      jd = to_julian_date(time)
-      days_since = jd - KNOWN_NEW_MOON_JD
-      days_since % SYNODIC_MONTH
+      age_days(to_julian_date(coerce_to_time(date)))
     end
 
     def cycle_position(date)
-      time = coerce_to_time(date)
-      jd = to_julian_date(time)
-      days_since = jd - KNOWN_NEW_MOON_JD
-      (days_since % SYNODIC_MONTH) / SYNODIC_MONTH
+      age_days(to_julian_date(coerce_to_time(date))) / SYNODIC_MONTH
     end
 
     private
 
+    # Returns a UTC Time the caller owns: Time#utc rewrites its receiver in place
     def coerce_to_time(input)
       case input
-      when Time then input.utc
+      when Time then input.dup.utc
       when DateTime then input.to_time.utc
       when Date then Time.utc(input.year, input.month, input.day, 12)
       when String then coerce_to_time(Date.parse(input))
@@ -66,11 +58,11 @@ module MoonPhaseTracker
       raise ArgumentError, "Cannot parse date string: #{input.inspect}", cause: nil
     end
 
-    def to_julian_date(time)
-      utc = time.utc
-      y = utc.year
-      m = utc.month
-      d = utc.day + (utc.hour + utc.min / 60.0 + utc.sec / 3600.0) / 24.0
+    # Julian date exists only in UTC, so callers must pass coerce_to_time output
+    def to_julian_date(utc_time)
+      y = utc_time.year
+      m = utc_time.month
+      d = utc_time.day + (utc_time.hour + utc_time.min / 60.0 + utc_time.sec / 3600.0) / 24.0
 
       if m <= 2
         y -= 1
@@ -81,6 +73,10 @@ module MoonPhaseTracker
       b = 2 - a + (a / 4).floor
 
       (365.25 * (y + 4716)).floor + (30.6001 * (m + 1)).floor + d + b - 1524.5
+    end
+
+    def age_days(julian_date)
+      (julian_date - KNOWN_NEW_MOON_JD) % SYNODIC_MONTH
     end
 
     def illumination_from_fraction(fraction)

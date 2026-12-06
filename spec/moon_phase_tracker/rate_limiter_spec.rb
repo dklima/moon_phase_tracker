@@ -71,6 +71,13 @@ RSpec.describe MoonPhaseTracker::RateLimiter do
       expect(elapsed).to be >= 0.4
       expect(elapsed).to be < 0.7
     end
+
+    it "returns without sleeping when the rate limit is disabled" do
+      limiter = described_class.new(requests_per_second: 0, burst_size: 1)
+
+      expect(limiter).not_to receive(:sleep)
+      3.times { limiter.throttle }
+    end
   end
 
   describe "#can_proceed?" do
@@ -93,6 +100,12 @@ RSpec.describe MoonPhaseTracker::RateLimiter do
       sleep(0.6)
 
       expect(rate_limiter.can_proceed?).to be true
+    end
+
+    it "reports the limiter as open when the rate limit is disabled and the bucket is empty" do
+      limiter = described_class.new(requests_per_second: 0, burst_size: 0)
+
+      expect(limiter.can_proceed?).to be true
     end
   end
 

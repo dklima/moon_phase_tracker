@@ -147,11 +147,76 @@ RSpec.describe MoonPhaseTracker::Tracker do
     end
   end
 
+  describe '#all_phases_for_month' do
+    let(:spanning_response) do
+      {
+        'phasedata' => [
+          { 'phase' => 'New Moon', 'year' => 2025, 'month' => 8, 'day' => 27, 'time' => '00:00' },
+          { 'phase' => 'First Quarter', 'year' => 2025, 'month' => 9, 'day' => 3, 'time' => '00:00' }
+        ]
+      }
+    end
+
+    before do
+      allow(mock_client).to receive(:phases_for_year).and_return(spanning_response)
+    end
+
+    it 'interpolates across a month boundary instead of filtering first' do
+      names = tracker.all_phases_for_month(2025, 8).map(&:name)
+
+      expect(names).to eq([ 'New Moon', 'Waxing Crescent' ])
+    end
+  end
+
+  describe 'year boundary interpolation' do
+    let(:crossing_response) do
+      {
+        'phasedata' => [
+          { 'phase' => 'New Moon', 'year' => 2025, 'month' => 1, 'day' => 29, 'time' => '12:00' },
+          { 'phase' => 'First Quarter', 'year' => 2025, 'month' => 2, 'day' => 6, 'time' => '12:00' }
+        ]
+      }
+    end
+
+    before do
+      allow(mock_client).to receive(:phases_for_year).and_return(crossing_response)
+    end
+
+    # Interpolation only sees one year of data, so a pair split by January 1 has no first half
+    it 'returns the unpaired phase in January instead of raising' do
+      expect(tracker.all_phases_for_month(2025, 1).map(&:name)).to eq([ 'New Moon' ])
+    end
+  end
+
+  describe '#all_phases_from_date' do
+    it 'rejects a cycle count that would overflow the phase limit', :aggregate_failures do
+      expect { tracker.all_phases_from_date('2025-08-01', 0) }
+        .to raise_error(MoonPhaseTracker::InvalidDateError, /Number of cycles/)
+      expect { tracker.all_phases_from_date('2025-08-01', 25) }
+        .to raise_error(MoonPhaseTracker::InvalidDateError, /Number of cycles/)
+    end
+  end
+
+  describe '#phase_at with a Time' do
+    it 'agrees with the module-level helper down to the minute', :aggregate_failures do
+      moment = Time.utc(2025, 6, 11, 7, 44)
+
+      expect(tracker.phase_at(moment).time).to eq(MoonPhaseTracker.phase_at(moment).time)
+      expect(tracker.illumination(moment)).to eq(MoonPhaseTracker.illumination(moment))
+    end
+  end
+
   describe '.month_name' do
     it 'returns correct English month names', :aggregate_failures do
       expect(described_class.month_name(1)).to eq('January')
       expect(described_class.month_name(8)).to eq('August')
       expect(described_class.month_name(12)).to eq('December')
+    end
+
+    it 'returns nil instead of wrapping around for a month outside 1..12', :aggregate_failures do
+      expect(described_class.month_name(0)).to be_nil
+      expect(described_class.month_name(-1)).to be_nil
+      expect(described_class.month_name(13)).to be_nil
     end
   end
 

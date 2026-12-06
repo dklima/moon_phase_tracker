@@ -24,10 +24,9 @@ module MoonPhaseTracker
       parse_api_response(response)
     end
 
+    # Filter after interpolating: a month's edge phases need the major phases just outside it
     def all_phases_for_month(year, month)
-      major_phases = phases_for_month(year, month)
-      all_phases = calculate_all_phases(major_phases)
-      filter_phases_by_month(all_phases, year, month)
+      filter_phases_by_month(all_phases_for_year(year), year, month)
     end
 
     def all_phases_for_year(year)
@@ -37,7 +36,7 @@ module MoonPhaseTracker
 
     def all_phases_from_date(date, num_cycles)
       # Calculate enough major phases to cover the requested cycles
-      phases_needed = num_cycles * 4
+      phases_needed = num_cycles * Validators::PHASES_PER_CYCLE
       major_phases = phases_from_date(date, phases_needed)
       calculate_all_phases(major_phases)
     end
