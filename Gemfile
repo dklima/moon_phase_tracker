@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 source "https://rubygems.org"
-ruby ">= 4.0"
 
 # Specify your gem's dependencies in moon_phase_tracker.gemspec
 gemspec
