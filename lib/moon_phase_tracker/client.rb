@@ -50,12 +50,13 @@ module MoonPhaseTracker
       begin
         response = fetch_with_timeout(uri)
         parse_response(response)
-      rescue Net::TimeoutError, Net::OpenTimeout, Net::ReadTimeout => e
+      rescue Net::OpenTimeout, Net::ReadTimeout => e
         raise NetworkError, "Request timeout: #{e.message}"
       rescue Net::HTTPError, SocketError => e
         raise NetworkError, "Network error: #{e.message}"
-      rescue JSON::ParserError => e
-        raise APIError, "Invalid JSON response: #{e.message}"
+      rescue Net::HTTPBadResponse, JSON::ParserError
+        # Remote text stays out of messages and causes: it can carry credentials into user logs
+        raise APIError, "Malformed response from API", cause: nil
       end
     end
 
@@ -78,7 +79,7 @@ module MoonPhaseTracker
         response = http.request(request)
 
         unless response.is_a?(Net::HTTPSuccess)
-          raise APIError, "API request failed: #{response.code} - #{response.message}"
+          raise APIError, "API request failed with HTTP #{response.code}"
         end
 
         response
@@ -88,7 +89,8 @@ module MoonPhaseTracker
     def parse_response(response)
       data = JSON.parse(response.body)
 
-      raise APIError, "API error: #{data['error']}" if data["error"]
+      # Server-supplied text stays out of messages: it can carry credentials into user logs
+      raise APIError, "API returned an error (HTTP #{response.code})" if data["error"]
 
       data
     end
