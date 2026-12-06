@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Will ship as 2.0.0.
+
+### Breaking
+
+- **Ruby 4.0 required**
+  - `required_ruby_version` is now `>= 4.0`, dropping Ruby 3.2, 3.3 and 3.4
+  - CI runs Ruby 4.0.10 only, in both `main.yml` and `release.yml`
+  - `Gemfile.lock` bumped minitest, prism and unicode-emoji so it installs on Ruby 4
+
+### Security
+
+- **Server text no longer reaches `APIError` messages**
+  - `APIError` messages now carry only gem-computed values, such as the HTTP
+    status code
+  - Removed the server's `error` field, the HTTP reason phrase, and
+    `JSON::ParserError#message`, which echoes the response body
+  - `cause: nil` on the malformed-response path, because the original exception
+    still held the remote text
+  - `Net::HTTPBadResponse` now maps to `APIError`. It used to reach callers raw,
+    with the remote status line in its message
+  - `NetworkError` still interpolates the underlying error message. That text is
+    the gem's own hostname and OS resolver output, not server content
+
+### Fixed
+
+- **Error classes were unreachable**
+  - In `Client#make_request`, `Net::TimeoutError` does not exist in the locked
+    net-http 0.6.0, so evaluating that rescue clause raised `NameError` and
+    masked the real error
+  - Every `APIError` and `NetworkError` the gem documented was unreachable on
+    that path
+  - Added `spec/moon_phase_tracker/client_spec.rb` covering the error paths
+
 ## [1.3.2] - 2025-08-04
 
 ### Changed

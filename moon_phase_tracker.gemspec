@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.description = 'A Ruby gem to track moon phases using the US Naval Observatory API. Shows moon phases for specific dates, months, or years for lunar calendar scheduling.'
   spec.homepage = 'https://github.com/dklima/moon_phase_tracker'
   spec.license = 'MIT'
-  spec.required_ruby_version = '>= 3.2.0'
+  spec.required_ruby_version = '>= 4.0'
 
   spec.metadata['allowed_push_host'] = "https://rubygems.org"
   spec.metadata['source_code_uri'] = "https://github.com/dklima/moon_phase_tracker"

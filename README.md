@@ -126,7 +126,7 @@ end
 - `all_phases_for_month` can return between 4 and 8 phases depending on how many intermediate phases fall within the calendar month
 - The `interpolated` attribute is always `false` for API phases and `true` for calculated intermediates — there's no ambiguous state
 
-**Dependencies:** The gem requires Ruby >= 3.2.0. Install via `gem install moon_phase_tracker` or add `gem 'moon_phase_tracker'` to your Gemfile. No external services needed for `LunarCalculator` methods; only the `phases_for_*` and `all_phases_for_*` methods require network access to the USNO API.
+**Dependencies:** The gem requires Ruby >= 4.0. Install via `gem install moon_phase_tracker` or add `gem 'moon_phase_tracker'` to your Gemfile. No external services needed for `LunarCalculator` methods; only the `phases_for_*` and `all_phases_for_*` methods require network access to the USNO API.
 
 ### 🔮 Instant Moon Phase - No API, No Waiting
 

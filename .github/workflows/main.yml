@@ -23,7 +23,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.4'
+          ruby-version: '4.0.10'
           bundler-cache: true
           
       - name: Run Brakeman security scan
@@ -44,7 +44,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.4'
+          ruby-version: '4.0.10'
           bundler-cache: true
           
       - name: Run RuboCop
@@ -56,9 +56,7 @@ jobs:
     strategy:
       matrix:
         ruby:
-          - '3.4.4'
-          - '3.3.6'
-          - '3.2.6'
+          - '4.0.10'
 
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +73,7 @@ jobs:
         run: bundle exec rspec --format documentation
         
       - name: Upload coverage reports
-        if: matrix.ruby == '3.4.4'
+        if: matrix.ruby == '4.0.10'
         run: echo "Coverage reports could be uploaded here"
 
   build:
@@ -91,7 +89,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.4'
+          ruby-version: '4.0.10'
           bundler-cache: true
           
       - name: Build gem
