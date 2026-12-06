@@ -7,6 +7,8 @@ on:
 
   pull_request:
 
+  workflow_call:
+
 env:
   RUBY_VERSION: '4.0.10'
 
@@ -30,10 +32,7 @@ jobs:
           bundler-cache: true
           
       - name: Run Brakeman security scan
-        run: |
-          bundle exec brakeman --force --format json --output brakeman-report.json --exit-on-warn --exit-on-error || true
-          bundle exec brakeman --force --format text
-        continue-on-error: false
+        run: bundle exec brakeman --force --format text
 
   lint:
     runs-on: ubuntu-latest
@@ -55,11 +54,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    name: Tests (Ruby ${{ matrix.ruby }})
-    strategy:
-      matrix:
-        ruby:
-          - ${{ env.RUBY_VERSION }}
+    name: Tests
 
     steps:
       - uses: actions/checkout@v4
@@ -69,9 +64,9 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ${{ matrix.ruby }}
+          ruby-version: ${{ env.RUBY_VERSION }}
           bundler-cache: true
-          
+
       - name: Run RSpec tests
         run: bundle exec rspec --format documentation
 
