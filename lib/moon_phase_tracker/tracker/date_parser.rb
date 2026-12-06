@@ -8,8 +8,9 @@ module MoonPhaseTracker
       return parse_by_type(date) if valid_date_type?(date)
 
       raise InvalidDateError, "Invalid date format: #{date.class}"
-    rescue Date::Error => e
-      raise InvalidDateError, "Invalid date: #{date} (#{e.message})"
+    rescue Date::Error
+      # Parse text stays out of messages and cause: callers log them
+      raise InvalidDateError, "Invalid date: #{date}", cause: nil
     end
 
     private

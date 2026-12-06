@@ -50,8 +50,11 @@ RSpec.describe MoonPhaseTracker::LunarCalculator do
       expect { calculator.phase_at(12345) }.to raise_error(ArgumentError, /Expected Date, Time, DateTime, or String/)
     end
 
-    it "raises ArgumentError for unparseable strings" do
-      expect { calculator.phase_at("not-a-date") }.to raise_error(ArgumentError, /Cannot parse date string/)
+    it "raises ArgumentError for unparseable strings without parser text" do
+      expect { calculator.phase_at("not-a-date") }.to raise_error(ArgumentError) { |error|
+        expect(error.message).not_to include("invalid date")
+        expect(error.cause).to be_nil
+      }
     end
 
     it "handles far past dates without crashing" do

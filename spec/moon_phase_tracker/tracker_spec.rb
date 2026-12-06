@@ -72,8 +72,11 @@ RSpec.describe MoonPhaseTracker::Tracker do
       expect(mock_client).to have_received(:phases_from_date).with('2025-08-01', 2)
     end
 
-    it 'raises error for invalid date format' do
-      expect { tracker.phases_from_date('invalid-date') }.to raise_error(MoonPhaseTracker::InvalidDateError)
+    it 'raises error for invalid date format without parser text' do
+      expect { tracker.phases_from_date('invalid-date') }.to raise_error(MoonPhaseTracker::InvalidDateError) { |error|
+        expect(error.message).not_to include('invalid date')
+        expect(error.cause).to be_nil
+      }
     end
   end
 

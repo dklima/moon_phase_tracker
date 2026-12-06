@@ -61,8 +61,9 @@ module MoonPhaseTracker
       when String then coerce_to_time(Date.parse(input))
       else raise ArgumentError, "Expected Date, Time, DateTime, or String. Got #{input.class}"
       end
-    rescue Date::Error => e
-      raise ArgumentError, "Cannot parse date string: #{input.inspect} (#{e.message})"
+    rescue Date::Error
+      # Parse text stays out of messages and cause: callers log them
+      raise ArgumentError, "Cannot parse date string: #{input.inspect}", cause: nil
     end
 
     def to_julian_date(time)

@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     underlying error message or keep it as `cause`
   - `Net::HTTPRetriableError` is not a `Net::HTTPError` subclass, so 5xx status
     lines reached callers raw. It now maps to `NetworkError`
+  - Date errors no longer embed the parser's message or keep it as `cause`, in
+    `DateParser` and `LunarCalculator`
 
 ### Fixed
 
