@@ -50,10 +50,12 @@ module MoonPhaseTracker
       begin
         response = fetch_with_timeout(uri)
         parse_response(response)
-      rescue Net::OpenTimeout, Net::ReadTimeout => e
-        raise NetworkError, "Request timeout: #{e.message}"
-      rescue Net::HTTPError, SocketError => e
-        raise NetworkError, "Network error: #{e.message}"
+      rescue Net::OpenTimeout, Net::ReadTimeout
+        # Same rule as malformed responses: no exception text in messages or cause
+        raise NetworkError, "Request timeout", cause: nil
+      # Net::HTTPRetriableError is not a Net::HTTPError subclass; listing it keeps 5xx status lines out
+      rescue Net::HTTPError, Net::HTTPRetriableError, SocketError
+        raise NetworkError, "Network error", cause: nil
       rescue Net::HTTPBadResponse, JSON::ParserError
         # Remote text stays out of messages and causes: it can carry credentials into user logs
         raise APIError, "Malformed response from API", cause: nil

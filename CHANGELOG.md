@@ -5,9 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-Will ship as 2.0.0.
+## [2.0.0] - 2026-12-05
 
 ### Breaking
 
@@ -27,8 +25,10 @@ Will ship as 2.0.0.
     still held the remote text
   - `Net::HTTPBadResponse` now maps to `APIError`. It used to reach callers raw,
     with the remote status line in its message
-  - `NetworkError` still interpolates the underlying error message. That text is
-    the gem's own hostname and OS resolver output, not server content
+  - `NetworkError` messages are fixed text now. They no longer interpolate the
+    underlying error message or keep it as `cause`
+  - `Net::HTTPRetriableError` is not a `Net::HTTPError` subclass, so 5xx status
+    lines reached callers raw. It now maps to `NetworkError`
 
 ### Fixed
 

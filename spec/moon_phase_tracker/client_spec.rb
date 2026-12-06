@@ -63,5 +63,17 @@ RSpec.describe MoonPhaseTracker::Client do
       expect(error.message).not_to include(secret)
       expect(error.cause).to be_nil
     end
+
+    it "keeps a retriable status line out of NetworkError and its cause" do
+      # A real status line carries the reason phrase; WebMock rebuilds it, so inject it
+      WebMock.stub_request(:get, %r{aa\.usno\.navy\.mil})
+             .to_raise(Net::HTTPRetriableError.new(%(502 #{secret}),
+                                                   Net::HTTPInternalServerError.new("1.1", "502", secret)))
+
+      expect { client.phases_from_date("2025-08-04") }.to raise_error(MoonPhaseTracker::NetworkError) { |error|
+        expect(error.message).not_to include(secret)
+        expect(error.cause).to be_nil
+      }
+    end
   end
 end

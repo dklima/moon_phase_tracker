@@ -5,6 +5,9 @@ on:
     tags:
       - 'v*'
 
+env:
+  RUBY_VERSION: '4.0.10'
+
 permissions:
   contents: write
   packages: write
@@ -23,7 +26,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0.10'
+          ruby-version: ${{ env.RUBY_VERSION }}
           bundler-cache: true
           
       - name: Run Brakeman security scan
@@ -51,7 +54,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0.10'
+          ruby-version: ${{ env.RUBY_VERSION }}
           bundler-cache: true
           
       - name: Run RuboCop
@@ -64,7 +67,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
-          - '4.0.10'
+          - ${{ env.RUBY_VERSION }}
 
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +97,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0.10'
+          ruby-version: ${{ env.RUBY_VERSION }}
           bundler-cache: true
           
       - name: Configure Git
@@ -134,7 +137,7 @@ jobs:
             
             - **Security**: Brakeman security analysis passed
             - **Code Style**: RuboCop linting passed
-            - **Tests**: RSpec test suite passed on Ruby 4.0.10
+            - **Tests**: RSpec test suite passed on Ruby ${{ env.RUBY_VERSION }}
             - **Build**: Gem built successfully
             - **Published**: Available on [RubyGems.org](https://rubygems.org/gems/moon_phase_tracker)
             
